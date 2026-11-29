@@ -1,0 +1,805 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<meta name="description" content="あなたの短歌を分析します。検査結果を栄養成分表示のラベルで表示します。漢字・ひらがな・カタカナなどを数え上げ、熱量・たんぱく質・脂質・炭水化物・食塩相当量に換算します。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="短歌の成分表示｜あなたの短歌の成分分析">
+<meta property="og:description" content="あなたの短歌を分析します。検査結果を栄養成分表示のラベルで表示します。">
+<!-- 公開後に、og:image へ絶対URLでサムネイル画像（例: ラベルのサンプル画像）のURLを指定してください -->
+
+<title>短歌の成分表示｜あなたの短歌の成分分析</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Shippori+Mincho+B1:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+--bg:#f2f1ec;
+--surface:#ffffff;
+--surface2:#e9e7e0;
+--ink:#1a1a18;
+--ink2:#55534c;
+--line:#d8d5cb;
+--accent:#b5341f;
+--accent-ink:#ffffff;
+--label-bg:#ffffff;
+--label-ink:#111111;
+--radius:14px;
+color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark){
+:root{
+--bg:#161614;
+--surface:#22221f;
+--surface2:#2c2c28;
+--ink:#f0eee6;
+--ink2:#b8b4a8;
+--line:#3d3d36;
+--accent:#e0684f;
+--accent-ink:#161614;
+}
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+html{
+/* stop iOS Safari from inflating text on its own: the layout is
+   already sized for phones, so automatic text sizing only makes
+   the fields render larger than designed */
+-webkit-text-size-adjust:100%;
+text-size-adjust:100%;
+}
+body{
+background:var(--bg);
+color:var(--ink);
+font-family:"Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+line-height:1.7;
+-webkit-font-smoothing:antialiased;
+}
+button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:44px}
+button,input,textarea,summary{touch-action:manipulation}
+.wrap{max-width:920px;margin:0 auto;padding:20px 18px 56px}
+.lead{margin:6px 0 20px}
+.lead h1{
+font-family:"Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho",serif;
+font-size:28px;line-height:1.35;margin:0 0 8px;font-weight:800;letter-spacing:.02em;
+}
+.lead p{margin:0;color:var(--ink2);font-size:15px;max-width:42em}
+.card{
+background:var(--surface);
+border:1px solid var(--line);
+border-radius:var(--radius);
+padding:20px;
+}
+
+label.field-label{display:block;font-weight:700;font-size:14px;margin:0 0 8px}
+label.field-label span{font-weight:400;color:var(--ink2);font-size:13px;margin-left:6px}
+textarea,input[type="text"]{
+width:100%;
+font:inherit;
+color:var(--ink);
+background:var(--surface);
+border:1.5px solid var(--line);
+border-radius:10px;
+padding:12px 14px;
+}
+/* iOS Safari auto-zooms the whole page when a focused field's font
+   is under 16px, and the zoom sticks for the rest of the session.
+   Every field therefore gets an explicit size of 16px or more:
+   the author field used to rely on inheritance, which is exactly
+   what let the page zoom in and clip the textarea off-screen. */
+input[type="text"]{font-size:16px}
+textarea{
+font-family:"Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho",serif;
+font-size:20px;line-height:1.6;min-height:96px;resize:vertical;
+}
+textarea:focus,input[type="text"]:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
+/* ---- one-tap clear (×) buttons, Amazon-search style ----
+   Sits inside the field at its right end; the field gets right
+   padding so text never runs underneath it. Hidden while the
+   field is empty. */
+.field-wrap{position:relative}
+.field-wrap textarea{padding-right:52px}
+.field-wrap input[type="text"]{padding-right:52px}
+.clear-btn{
+position:absolute;top:8px;right:8px;z-index:2;
+width:32px;height:32px;min-height:32px;padding:0;
+display:flex;align-items:center;justify-content:center;
+border:1px solid var(--line);border-radius:50%;
+background:var(--surface2);color:var(--ink2);
+font-size:17px;line-height:1;cursor:pointer;
+}
+.clear-btn:hover{color:var(--ink);border-color:var(--ink2)}
+.clear-btn:active{transform:translateY(1px)}
+.clear-btn[hidden]{display:none}
+/* the author input is one line tall: center the button on it */
+.field-wrap .clear-btn.on-input{top:50%;transform:translateY(-50%)}
+.field-wrap .clear-btn.on-input:active{transform:translateY(calc(-50% + 1px))}
+.meta-row{display:grid;grid-template-columns:1fr;gap:14px;margin-top:16px}
+@media(min-width:640px){.meta-row{grid-template-columns:1fr auto;align-items:end}}
+.count-note{font-size:13px;color:var(--ink2);margin-top:8px}
+.count-note strong{color:var(--ink);font-variant-numeric:tabular-nums}
+.samples{margin-top:16px;border-top:1px dashed var(--line);padding-top:14px}
+.samples p{margin:0 0 8px;font-size:13px;color:var(--ink2)}
+.sample-btns{display:flex;flex-wrap:wrap;gap:8px}
+.sample-btns button{
+font:inherit;font-size:13px;line-height:1.4;
+background:var(--surface2);color:var(--ink);
+border:1px solid var(--line);border-radius:999px;
+padding:8px 14px;cursor:pointer;min-height:40px;
+font-family:"Shippori Mincho B1",serif;
+}
+.sample-btns button:hover{border-color:var(--ink2)}
+.grid{display:grid;grid-template-columns:1fr;gap:16px;margin-top:16px}
+@media(min-width:760px){.grid{grid-template-columns:1fr 1fr;align-items:start}}
+/* ---- phones: compact input area ----
+   On an iPhone the keyboard covers the lower half of the screen,
+   so every pixel above the fields matters: tighter page/card
+   padding, a smaller heading, and a textarea that starts at two
+   lines and grows with the text instead of a tall fixed box. */
+@media(max-width:640px){
+.wrap{padding:12px 12px 44px}
+.lead{margin:2px 0 12px}
+.lead h1{font-size:22px;margin-bottom:4px}
+.lead p{font-size:14px}
+.card{padding:14px}
+textarea{font-size:18px;min-height:84px;padding:10px 12px}
+.meta-row{margin-top:12px;gap:10px}
+.samples{margin-top:12px;padding-top:10px}
+.label-sheet{margin-top:12px}
+}
+
+/* ---- Portrait label sheet 1080x1440: the preview IS the output canvas ---- */
+.label-sheet{
+background:var(--label-bg);
+border:1px solid #d9d6cc;
+border-radius:10px;
+box-shadow:0 14px 34px rgba(26,26,24,.16),0 2px 6px rgba(26,26,24,.08);
+margin:16px auto 0;
+width:100%;max-width:540px;
+overflow:hidden;
+line-height:0;
+}
+.label-sheet canvas{display:block;width:100%;height:auto}
+/* ---- breakdown ---- */
+.breakdown h2,.actions h2{font-size:16px;margin:0 0 10px}
+.breakdown table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.breakdown th,.breakdown td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.breakdown td.n{text-align:right;white-space:nowrap;font-weight:700}
+.breakdown th{font-weight:500;color:var(--ink2);font-size:13px}
+.formula{
+margin-top:12px;background:var(--surface2);border-radius:10px;padding:12px 14px;
+font-size:13.5px;line-height:1.8;font-variant-numeric:tabular-nums;
+}
+.formula strong{font-size:15px}
+.actions p{font-size:13.5px;color:var(--ink2);margin:0 0 12px}
+.btn-row{display:flex;flex-wrap:wrap;gap:10px}
+.btn{
+font:inherit;font-weight:700;font-size:15px;cursor:pointer;
+border-radius:10px;padding:10px 20px;border:1.5px solid var(--ink);
+background:var(--ink);color:var(--bg);min-height:48px;
+}
+.btn.secondary{background:transparent;color:var(--ink)}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn:active{transform:translateY(1px)}
+.status{font-size:13px;color:var(--ink2);margin-top:10px;min-height:1.6em}
+/* ---- generated-image panel: the fallback when the browser blocks
+   programmatic downloads / share sheets (e.g. inside an app webview) ---- */
+.img-overlay{
+position:fixed;inset:0;z-index:50;display:none;
+background:rgba(10,10,8,.72);
+padding:18px;overflow:auto;
+}
+.img-overlay.open{display:flex;align-items:flex-start;justify-content:center}
+.img-panel{
+background:var(--surface);color:var(--ink);
+border-radius:var(--radius);padding:18px;
+width:100%;max-width:480px;margin:auto 0;
+}
+.img-panel h2{font-size:16px;margin:0 0 8px}
+.img-panel p{font-size:13.5px;color:var(--ink2);margin:0 0 12px}
+.img-panel img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px;background:#fff}
+.img-panel .btn-row{margin-top:14px}
+details.rules{margin-top:16px}
+details.rules summary{cursor:pointer;font-weight:700;font-size:14px;padding:6px 0;min-height:40px;display:flex;align-items:center}
+details.rules.body{font-size:13.5px;color:var(--ink2);line-height:1.9}
+details.rules ul{margin:6px 0;padding-left:1.3em}
+footer{margin-top:28px;font-size:12.5px;color:var(--ink2);text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="lead">
+<h1>あなたの短歌の成分分析</h1>
+<p>あなたの短歌を分析します。検査結果を下記のラベルに表示します。</p>
+</div>
+
+<section class="card" aria-label="入力">
+<label class="field-label" for="tanka">短歌の本文</label>
+<div class="field-wrap">
+<textarea id="tanka" placeholder="ここに一首を入力してください" autocomplete="off">秋の田のかりほの庵の苫をあらみわが衣手は露にぬれつつ</textarea>
+<button type="button" class="clear-btn" id="clearTanka" aria-label="本文をすべて消す" title="本文をすべて消す">×</button>
+</div>
+<div class="meta-row">
+<div>
+<label class="field-label" for="author">作者名 <span>任意 ― 空のときは「詠み人知らず」と表示します</span></label>
+<div class="field-wrap">
+<input type="text" id="author" placeholder="作者名" autocomplete="off" value="天智天皇" />
+<button type="button" class="clear-btn on-input" id="clearAuthor" aria-label="作者名をすべて消す" title="作者名をすべて消す">×</button>
+</div>
+</div>
+<div class="count-note" id="countNote" aria-live="polite"></div>
+</div>
+<div class="samples">
+<p>試しに入れてみる</p>
+<div class="sample-btns">
+<button type="button" data-sample="秋の田のかりほの庵の苫をあらみわが衣手は露にぬれつつ" data-author="天智天皇">秋の田の</button>
+<button type="button" data-sample="春過ぎて夏来にけらし白妙の衣ほすてふ天の香具山" data-author="持統天皇">春過ぎて</button>
+<button type="button" data-sample="これやこの行くも帰るも別れては知るも知らぬも逢坂の関" data-author="蝉丸">これやこの</button>
+<button type="button" data-sample="花の色はうつりにけりないたづらにわが身世にふるながめせしまに" data-author="小野小町">花の色は</button>
+</div>
+</div>
+</section>
+
+<section class="label-sheet" id="sheet" aria-label="成分表示ラベル">
+<canvas id="cv" width="1080" height="1440" role="img" aria-label="成分表示ラベルのプレビュー。この画像がそのまま保存されます"></canvas>
+</section>
+
+<div class="grid">
+<section class="card breakdown" aria-label="数え上げの内訳">
+<h2>数え上げの内訳</h2>
+<table>
+<tr><th>たんぱく質 ＝ 漢字</th><td class="n" id="bKanji">―</td></tr>
+<tr><th>脂質 ＝ ひらがな ＋ 約物</th><td class="n" id="bFat">―</td></tr>
+<tr><th>炭水化物 ＝ 文字数（改行を除く）</th><td class="n" id="bCarb">―</td></tr>
+<tr><th>食塩の素 ＝ カタカナ ＋ 英数字 ＋ 記号</th><td class="n" id="bSaltSrc">―</td></tr>
+</table>
+<div class="formula" id="formula">本文を入力すると、ここに計算式が出ます。</div>
+
+<details class="rules">
+<summary>数え方の決まり</summary>
+<div class="body">
+<ul>
+<li>漢字：漢字として数えます（「々」も含みます）。</li>
+<li>ひらがな：ひらがなの総数です。</li>
+<li>約物：、。・「」『』（）！？…― など日本語の約物と、文中スペースです。脂質に加算します。</li>
+<li>カタカナ：カタカナの総数です（長音「ー」を含みます）。</li>
+<li>英数字・記号：数字、英字と、約物を除く記号類（％＆＠＃＊＋＝／￥＄♪★→など）です。</li>
+<li>食塩相当量(g) ＝（カタカナ＋英数字＋記号）× 100mg × 2.54 ÷ 1000、小数第1位まで表示します。</li>
+<li>熱量(kcal) ＝ たんぱく質×4 ＋ 脂質×9 ＋ 炭水化物×4 で計算します。</li>
+</ul>
+</div>
+</details>
+</section>
+
+<section class="card actions" aria-label="画像の保存と共有">
+<h2>ラベルを画像にする</h2>
+<p>プレビューに表示されている画像が、そのまま1080×1440のPNGになります。歌の本文も商品名のように画像へ入ります。ボタンを押すと生成した画像が表示されますので、アプリ内ブラウザでダウンロードや共有が始まらないときは、その画像を長押しして保存・共有してください。入力した歌はこのページの外へ送られません。</p>
+<div class="btn-row">
+<button class="btn" id="btnDownload" type="button">画像を保存する</button>
+<button class="btn secondary" id="btnShare" type="button">共有する</button>
+</div>
+<div class="status" id="status" aria-live="polite"></div>
+</section>
+</div>
+
+<div class="img-overlay" id="imgOverlay" role="dialog" aria-modal="true" aria-labelledby="imgPanelTitle">
+<div class="img-panel">
+<h2 id="imgPanelTitle">ラベルの画像ができました</h2>
+<p id="imgPanelNote">この画像を長押し（スマホ）または右クリック（パソコン）すると、写真への保存や共有が選べます。</p>
+<img id="resultImg" alt="生成された成分表示ラベルの画像（1080×1440）" />
+<div class="btn-row">
+<button class="btn" id="btnPanelDownload" type="button">ダウンロードを試す</button>
+<button class="btn secondary" id="btnPanelCopy" type="button">画像をコピー</button>
+<button class="btn secondary" id="btnPanelClose" type="button">閉じる</button>
+</div>
+<div class="status" id="panelStatus" aria-live="polite"></div>
+</div>
+</div>
+
+<footer>短歌の成分表示 ― 様式2（必須5項目のみ）</footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+var PUNCT = {};
+("、。・「」『』（）！？…―‐–—‥：；〔〕〈〉《》｢｣“”‘’〝〟").split("").forEach(function(c){ PUNCT[c]=true;});
+// halfwidth punctuation that reads as Japanese punctuation
+PUNCT["｡"]=true; PUNCT["､"]=true; PUNCT["･"]=true;
+
+function isKanji(cp, ch){
+return (cp>=0x4E00 && cp<=0x9FFF) || (cp>=0x3400 && cp<=0x4DBF) ||
+(cp>=0xF900 && cp<=0xFAFF) || ch==="々" || ch==="〇" || ch==="〻";
+}
+function isHiragana(cp){
+return cp>=0x3040 && cp<=0x309F;
+}
+function isKatakana(cp, ch){
+// ・(U+30FB) is treated as punctuation, not katakana
+if(cp===0x30FB) return false;
+if(cp>=0x30A0 && cp<=0x30FF) return true;
+if(cp>=0xFF66 && cp<=0xFF9D) return true; // halfwidth katakana
+return false;
+}
+function isAlnum(ch){
+return /[0-9A-Za-z０-９Ａ-Ｚａ-ｚ]/.test(ch);
+}
+function isSymbol(cp, ch){
+if(isAlnum(ch)) return false;
+// ASCII symbols
+if(cp>=0x21 && cp<=0x7E) return true;
+// fullwidth symbols and general symbol blocks
+if(cp>=0xFF01 && cp<=0xFF65) return true;
+if(cp>=0x00A1 && cp<=0x00BF) return true;
+if((cp>=0x2000 && cp<=0x2BFF) || (cp>=0x2190 && cp<=0x21FF)) return true;
+if("％＆＠＃＊＋＝／￥＄♪★☆→←↑↓※〒§¶†‡∞≠≒≡€£¢¥".indexOf(ch)>=0) return true;
+return false;
+}
+
+function analyze(raw){
+var text = (raw||"").replace(/\r\n/g,"\n").replace(/\r/g,"\n");
+var trimmed = text.trim();
+var chars = [];
+var src = trimmed.split("\n").join("");
+// iterate by code point
+var arr = Array.from(src);
+var kanji=0, hira=0, kata=0, punct=0, alnum=0, symbol=0;
+for(var i=0;i<arr.length;i++){
+var ch = arr[i];
+var cp = ch.codePointAt(0);
+chars.push(ch);
+if(ch===" " || ch==="　"){ punct++; continue;}
+if(PUNCT[ch]){ punct++; continue;}
+if(isKatakana(cp,ch)){ kata++; continue;}
+if(isHiragana(cp)){ hira++; continue;}
+if(isKanji(cp,ch)){ kanji++; continue;}
+if(isAlnum(ch)){ alnum++; continue;}
+if(isSymbol(cp,ch)){ symbol++; continue;}
+// any other character still counts toward total characters only
+}
+var total = arr.length;
+var protein = kanji;
+var fat = hira + punct;
+var carbs = total;
+var saltSrc = kata + alnum + symbol;
+var salt = saltSrc * 100 * 2.54 / 1000; // g
+var saltDisp = (Math.round(salt*10)/10).toFixed(1);
+var cal = protein*4 + fat*9 + carbs*4;
+return {
+text: trimmed, total: total,
+kanji:kanji, hira:hira, kata:kata, punct:punct, alnum:alnum, symbol:symbol,
+protein:protein, fat:fat, carbs:carbs, saltSrc:saltSrc, saltDisp:saltDisp, cal:cal
+};
+}
+
+var elTanka = document.getElementById("tanka");
+var elAuthor = document.getElementById("author");
+var btnClearTanka = document.getElementById("clearTanka");
+var btnClearAuthor = document.getElementById("clearAuthor");
+var current = null;
+
+function updateClearBtns(){
+btnClearTanka.hidden = elTanka.value.length===0;
+btnClearAuthor.hidden = elAuthor.value.length===0;
+}
+
+function fmt(n){ return String(n);}
+
+function render(){
+var a = analyze(elTanka.value);
+current = a;
+var author = elAuthor.value.trim();
+var has = a.total>0;
+
+drawLabel(a, author);
+
+document.getElementById("bKanji").textContent = has? (a.kanji + " 字"): "―";
+document.getElementById("bFat").textContent = has? (a.hira + " ＋ " + a.punct + " ＝ " + a.fat + " g"): "―";
+document.getElementById("bCarb").textContent = has? (a.carbs + " 字"): "―";
+document.getElementById("bSaltSrc").textContent = has? (a.kata + " ＋ " + a.alnum + " ＋ " + a.symbol + " ＝ " + a.saltSrc + " 個"): "―";
+
+document.getElementById("formula").innerHTML = has?
+("熱量 ＝ " + a.protein + "×4 ＋ " + a.fat + "×9 ＋ " + a.carbs + "×4 ＝ <strong>" + a.cal + " kcal</strong><br>" +
+"食塩相当量 ＝ " + a.saltSrc + "個 × 100mg × 2.54 ÷ 1000 ＝ <strong>" + a.saltDisp + " g</strong>")
+: "本文を入力すると、ここに計算式が出ます。";
+
+document.getElementById("countNote").innerHTML = has?
+("本文 <strong>" + a.total + "字</strong> ／ 漢字 " + a.kanji + " ・ ひらがな " + a.hira + " ・ カタカナ " + a.kata + " ・ 約物 " + a.punct)
+: "";
+
+document.getElementById("btnDownload").disabled =!has;
+document.getElementById("btnShare").disabled =!has;
+updateClearBtns();
+fitTextarea();
+}
+
+/* ---- 作者欄の事故対策 ----
+   サンプル（初期表示を含む）で入った作者名は「サンプル由来」として記録する。
+   本文が手入力で編集され、サンプルの本文と食い違った時点で、作者欄が
+   サンプル由来の値のまま手つかずなら自動で空欄に戻す（製造者は
+   「詠み人知らず」になる）。利用者が自分で作者欄を入力・変更した場合は
+   サンプル由来ではなくなるので、本文を編集しても消さない。 */
+var sampleState = null; // { text: サンプルの本文, author: サンプルの作者名 }
+function markSample(text, author){
+sampleState = { text: text, author: author };
+}
+// 初期表示は「秋の田の／天智天皇」のサンプルとして扱う
+markSample(elTanka.value, elAuthor.value);
+
+elTanka.addEventListener("input", function(){
+if(sampleState && elAuthor.value === sampleState.author && elTanka.value !== sampleState.text){
+elAuthor.value = "";
+sampleState = null;
+}
+render();
+});
+elAuthor.addEventListener("input", function(){
+// 作者欄を自分で触ったら、もうサンプル由来ではない
+if(sampleState && elAuthor.value !== sampleState.author){
+sampleState = null;
+}
+render();
+});
+
+/* ---- ×ボタンで一括クリア ----
+   値を空にして input イベントを発火させることで、上の既存ハンドラ
+   （サンプル由来の作者名の自動クリア、再描画）をそのまま通す。
+   本文を消せばプレビューは空の状態（プレースホルダ表示）に戻る。 */
+btnClearTanka.addEventListener("click", function(){
+elTanka.value = "";
+elTanka.dispatchEvent(new Event("input", {bubbles:true}));
+elTanka.focus();
+});
+btnClearAuthor.addEventListener("click", function(){
+elAuthor.value = "";
+elAuthor.dispatchEvent(new Event("input", {bubbles:true}));
+elAuthor.focus();
+});
+
+/* ---- iPhoneでの入力補助 ----
+   アプリ内ブラウザの枠（iframe）の中では、キーボードが開いても
+   入力欄がキーボードの上に来るよう自動スクロールされないことが
+   ある。フォーカスが落ち着いた頃合いに入力欄を画面中央へ寄せる。 */
+function keepFieldVisible(el){
+setTimeout(function(){
+try{ el.scrollIntoView({block:"center", behavior:"smooth"}); }catch(e){}
+}, 350);
+}
+elTanka.addEventListener("focus", function(){ keepFieldVisible(elTanka); });
+elAuthor.addEventListener("focus", function(){ keepFieldVisible(elAuthor); });
+
+/* 本文欄は中身に合わせて縦に伸ばす（上限は画面の45%）。
+   固定の高さの箱だと、キーボードが開いたときに作者欄や
+   文字数表示が画面外へ押し出されてしまうため。 */
+function fitTextarea(){
+elTanka.style.height = "auto";
+var max = Math.max(140, Math.round(window.innerHeight * 0.45));
+elTanka.style.height = Math.min(elTanka.scrollHeight + 2, max) + "px";
+}
+window.addEventListener("resize", fitTextarea);
+
+var sampleBtns = document.querySelectorAll("[data-sample]");
+for(var s=0;s<sampleBtns.length;s++){
+sampleBtns[s].addEventListener("click", function(){
+elTanka.value = this.getAttribute("data-sample");
+elAuthor.value = this.getAttribute("data-author") || "";
+markSample(elTanka.value, elAuthor.value);
+render();
+elTanka.focus();
+});
+}
+
+/* ---------- Label drawing: the preview and the saved PNG are this one canvas ---------- */
+function wrapByMeasure(ctx, text, maxWidth){
+var lines=[]; var line="";
+var arr = Array.from(text);
+for(var i=0;i<arr.length;i++){
+var test = line + arr[i];
+if(ctx.measureText(test).width > maxWidth && line.length>0){
+lines.push(line); line = arr[i];
+}else{ line = test;}
+}
+if(line) lines.push(line);
+if(lines.length===0) lines.push("");
+return lines;
+}
+function drawSpread(ctx, text, x, y, targetW){
+// draw a label name spread evenly across targetW, like the real labels
+var arr = Array.from(text);
+if(arr.length<=1){ ctx.fillText(text, x, y); return;}
+var widths = [];
+var sum = 0;
+for(var i=0;i<arr.length;i++){ var w = ctx.measureText(arr[i]).width; widths.push(w); sum += w;}
+var gap = (targetW - sum)/(arr.length-1);
+if(gap < 0) gap = 0;
+var cx = x;
+for(var j=0;j<arr.length;j++){ ctx.fillText(arr[j], cx, y); cx += widths[j] + gap;}
+}
+
+function roundRectPath(ctx, x, y, w, h, r){
+ctx.beginPath();
+ctx.moveTo(x+r, y);
+ctx.lineTo(x+w-r, y);
+ctx.arcTo(x+w, y, x+w, y+r, r);
+ctx.lineTo(x+w, y+h-r);
+ctx.arcTo(x+w, y+h, x+w-r, y+h, r);
+ctx.lineTo(x+r, y+h);
+ctx.arcTo(x, y+h, x, y+h-r, r);
+ctx.lineTo(x, y+r);
+ctx.arcTo(x, y, x+r, y, r);
+ctx.closePath();
+}
+
+function drawLabel(a, authorInput){
+var maker = (authorInput||"").trim() || "詠み人知らず";
+var has = a.total>0;
+var cv = document.getElementById("cv");
+var ctx = cv.getContext("2d");
+
+var SANS = '"Noto Sans JP","Hiragino Kaku Gothic ProN",sans-serif';
+var SERIF = '"Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho",serif';
+
+var W = 1080, H = 1440;
+cv.width = W; cv.height = H;
+ctx = cv.getContext("2d");
+ctx.textBaseline = "alphabetic";
+
+// the whole image is one white label sheet
+ctx.fillStyle = "#ffffff"; ctx.fillRect(0,0,W,H);
+
+var PADX = 86;
+var innerW = W - PADX*2;
+var TOP = 110, BOT = 1440 - 84;
+
+// ---------- top: tanka as the product name (centered) ----------
+var topBottom;
+if(has){
+var tankaText = a.text.replace(/\n/g," ");
+var sizes = [64, 56, 48, 42];
+var tankaSize = sizes[sizes.length-1], tankaLines = null, tankaLH = 0;
+for(var si=0; si<sizes.length; si++){
+ctx.font = '800 ' + sizes[si] + 'px ' + SERIF;
+var ls = wrapByMeasure(ctx, tankaText, innerW);
+var lh = Math.round(sizes[si]*1.55);
+if(ls.length * lh <= 430 || si===sizes.length-1){ tankaSize = sizes[si]; tankaLines = ls; tankaLH = lh; break; }
+}
+ctx.font = '800 ' + tankaSize + 'px ' + SERIF;
+ctx.fillStyle = "#111111";
+ctx.textAlign = "center";
+var ty = TOP;
+for(var i=0;i<tankaLines.length;i++){ ty += tankaSize; ctx.fillText(tankaLines[i], W/2, ty); ty += tankaLH - tankaSize; }
+topBottom = TOP + tankaLines.length * tankaLH;
+ctx.textAlign = "left";
+}else{
+ctx.font = '400 44px ' + SANS;
+ctx.fillStyle = "#9a9a9a";
+ctx.textAlign = "center";
+ctx.fillText("（本文を入力してください）", W/2, TOP + 48);
+ctx.textAlign = "left";
+topBottom = TOP + 78;
+}
+
+// ---------- bottom strip (measured first, anchored to bottom) ----------
+var valX = 196;
+ctx.font = '400 34px ' + SANS;
+var storageLines = wrapByMeasure(ctx, "直射日光と他人の批評を避け、風通しのよい場所に保存してください", innerW - valX);
+var bLineH = 52;
+var bottomH = bLineH * (2 + storageLines.length);
+var bottomTop = BOT - bottomH;
+
+// ---------- middle: nutrition panel (centered both ways in the gap) ----------
+var rows = [
+["熱量", has? a.cal + "": "―", "kcal"],
+["たんぱく質", has? a.protein + "": "―", "g"],
+["脂質", has? a.fat + "": "―", "g"],
+["炭水化物", has? a.carbs + "": "―", "g"],
+["食塩相当量", has? a.saltDisp: "―", "g"]
+];
+ctx.font = '900 58px ' + SANS;
+var headTitleW = ctx.measureText("栄養成分表示").width;
+ctx.font = '400 40px ' + SANS;
+var headContentW = headTitleW + 26 + ctx.measureText("1首当たり").width;
+ctx.font = '400 50px ' + SANS;
+var nameColW = ctx.measureText("食塩相当量").width;
+ctx.font = '700 58px ' + SANS;
+var numColW = 0, unitColW = 0;
+for(var m=0;m<rows.length;m++){
+numColW = Math.max(numColW, ctx.measureText(rows[m][1]).width);
+ctx.font = '400 40px ' + SANS;
+unitColW = Math.max(unitColW, ctx.measureText(rows[m][2]).width);
+ctx.font = '700 58px ' + SANS;
+}
+var panelPadX = 38;
+var PANEL_W = Math.ceil(Math.max(headContentW, nameColW + 30 + numColW + 8 + unitColW)) + panelPadX*2;
+// vertical breathing room matched to the horizontal padding (panelPadX):
+// taller header band and taller rows so top/bottom margins feel as
+// generous as the left/right ones
+var headH = 98, rowH = 82;
+var panelH = headH + rowH*5;
+var px = Math.round((W - PANEL_W)/2);
+var midTop = topBottom + 40;
+var midBottom = bottomTop - 46;
+var py = Math.round(midTop + Math.max(0,(midBottom - midTop - panelH)/2));
+
+ctx.strokeStyle = "#111111"; ctx.lineWidth = 6; ctx.strokeRect(px, py, PANEL_W, panelH);
+ctx.font = '900 58px ' + SANS; ctx.fillStyle = "#111111";
+ctx.fillText("栄養成分表示", px+panelPadX, py+70);
+ctx.font = '400 40px ' + SANS;
+ctx.fillText("1首当たり", px+panelPadX+headTitleW+26, py+70);
+ctx.fillStyle = "#111111";
+ctx.fillRect(px, py+headH-3, PANEL_W, 5);
+
+var ry = py + headH;
+var unitX = px + PANEL_W - panelPadX - unitColW;
+for(var r=0;r<rows.length;r++){
+ctx.fillStyle = "#111111";
+ctx.font = '400 50px ' + SANS;
+drawSpread(ctx, rows[r][0], px+panelPadX, ry+60, nameColW);
+ctx.font = '700 58px ' + SANS;
+var nw = ctx.measureText(rows[r][1]).width;
+ctx.fillText(rows[r][1], unitX - 8 - nw, ry+60);
+ctx.font = '400 40px ' + SANS;
+ctx.fillText(rows[r][2], unitX, ry+60);
+ry += rowH;
+}
+
+// ---------- bottom strip ----------
+var by = bottomTop - 26;
+ctx.fillStyle = "#111111"; ctx.fillRect(PADX, by, innerW, 2);
+by = bottomTop + 38;
+function bottomRow(label, value){
+ctx.font = '700 34px ' + SANS; ctx.fillStyle = "#111111";
+ctx.fillText(label, PADX, by);
+ctx.font = '400 34px ' + SANS;
+ctx.fillText(value, PADX + valX, by);
+by += bLineH;
+}
+bottomRow("製造者", maker);
+ctx.font = '700 34px ' + SANS; ctx.fillStyle = "#111111";
+ctx.fillText("保存方法", PADX, by);
+ctx.font = '400 34px ' + SANS;
+for(var st=0; st<storageLines.length; st++){
+ctx.fillText(storageLines[st], PADX + valX, by);
+by += bLineH;
+}
+bottomRow("賞味期限", "開封後お早めにお楽しみください");
+
+return cv;
+}
+
+function setStatus(msg){ document.getElementById("status").textContent = msg;}
+function setPanelStatus(msg){ document.getElementById("panelStatus").textContent = msg;}
+
+/* ---- Saving / sharing ----
+   This page runs inside an app webview (sandboxed iframe), where a
+   programmatic <a download> click and navigator.share are often blocked
+   silently: the tap lands, nothing happens. So both buttons now:
+   1. generate the PNG blob,
+   2. show the actual image in a panel the user can long-press /
+      right-click to save or share from (works in every webview),
+   3. still attempt the direct download / native share sheet, and
+      report honestly in the status line whether it went through. */
+var lastBlob = null;
+var lastBlobUrl = null;
+var FILE_NAME = "短歌の成分表示.png";
+
+function makePngBlob(cb){
+var cv = drawLabel(current, elAuthor.value);
+if(cv.toBlob){
+cv.toBlob(function(blob){ cb(blob || null); }, "image/png");
+}else{
+try{
+var bin = atob(cv.toDataURL("image/png").split(",")[1]);
+var bytes = new Uint8Array(bin.length);
+for(var i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
+cb(new Blob([bytes], {type:"image/png"}));
+}catch(e){ cb(null); }
+}
+}
+
+function showImagePanel(blob, note){
+lastBlob = blob;
+if(lastBlobUrl){ try{ URL.revokeObjectURL(lastBlobUrl); }catch(e){} lastBlobUrl = null; }
+lastBlobUrl = URL.createObjectURL(blob);
+document.getElementById("resultImg").src = lastBlobUrl;
+if(note) document.getElementById("imgPanelNote").textContent = note;
+setPanelStatus("");
+document.getElementById("imgOverlay").classList.add("open");
+}
+function closeImagePanel(){
+document.getElementById("imgOverlay").classList.remove("open");
+}
+
+function tryDownload(){
+if(!lastBlobUrl) return;
+var aEl = document.createElement("a");
+aEl.download = FILE_NAME;
+aEl.href = lastBlobUrl;
+aEl.rel = "noopener";
+document.body.appendChild(aEl); aEl.click(); document.body.removeChild(aEl);
+}
+
+document.getElementById("btnDownload").addEventListener("click", function(){
+if(!current || current.total===0) return;
+setStatus("画像を作っています…");
+makePngBlob(function(blob){
+if(!blob){ setStatus("画像を作れませんでした。もう一度お試しください。"); return; }
+showImagePanel(blob, "この画像を長押し（スマホ）または右クリック（パソコン）すると、写真への保存が選べます。あわせてダウンロードも試みます。");
+tryDownload();
+setStatus("画像を表示しました。ダウンロードが始まらない場合は、表示された画像を長押しして保存してください。");
+});
+});
+
+document.getElementById("btnShare").addEventListener("click", function(){
+if(!current || current.total===0) return;
+setStatus("画像を作っています…");
+makePngBlob(function(blob){
+if(!blob){ setStatus("画像を作れませんでした。もう一度お試しください。"); return; }
+var file = null;
+try{ file = new File([blob], FILE_NAME, {type:"image/png"}); }catch(e){}
+var canFileShare = !!(file && navigator.share && navigator.canShare && navigator.canShare({files:[file]}));
+if(canFileShare){
+navigator.share({files:[file], title:"短歌の成分表示"}).then(function(){
+setStatus("共有しました。");
+}).catch(function(err){
+if(err && err.name==="AbortError"){ setStatus("共有が取り消されました。"); return; }
+// the share sheet itself was blocked (common inside app webviews):
+// fall back to the image panel instead of failing silently
+showImagePanel(blob, "この環境では共有シートを開けませんでした。表示された画像を長押しすると、保存や共有が選べます。");
+setStatus("共有シートを開けなかったため、画像を表示しました。画像を長押しして共有してください。");
+});
+}else if(navigator.share){
+navigator.share({title:"短歌の成分表示", text: current.text}).then(function(){
+setStatus("本文を共有しました。画像は「画像を保存する」から保存できます。");
+}).catch(function(err){
+if(err && err.name==="AbortError"){ setStatus("共有が取り消されました。"); return; }
+showImagePanel(blob, "この環境では共有シートを開けませんでした。表示された画像を長押しすると、保存や共有が選べます。");
+setStatus("共有シートを開けなかったため、画像を表示しました。画像を長押しして共有してください。");
+});
+}else{
+showImagePanel(blob, "この環境では共有シートが使えません。表示された画像を長押しすると、保存や共有が選べます。");
+setStatus("画像を表示しました。画像を長押しして共有してください。");
+}
+});
+});
+
+document.getElementById("btnPanelDownload").addEventListener("click", function(){
+tryDownload();
+setPanelStatus("ダウンロードを試みました。始まらない場合は、上の画像を長押しして保存してください。");
+});
+
+document.getElementById("btnPanelCopy").addEventListener("click", function(){
+if(!lastBlob){ return; }
+if(navigator.clipboard && window.ClipboardItem){
+var item = {};
+item["image/png"] = lastBlob;
+navigator.clipboard.write([new ClipboardItem(item)]).then(function(){
+setPanelStatus("画像をコピーしました。貼り付けて使えます。");
+}).catch(function(){
+setPanelStatus("この環境ではコピーできませんでした。画像の長押しをお使いください。");
+});
+}else{
+setPanelStatus("この環境ではコピーできませんでした。画像の長押しをお使いください。");
+}
+});
+
+document.getElementById("btnPanelClose").addEventListener("click", closeImagePanel);
+document.getElementById("imgOverlay").addEventListener("click", function(ev){
+if(ev.target === this) closeImagePanel();
+});
+
+render();
+// webfonts finish loading after the first draw; redraw so the preview
+// (and therefore the saved PNG) uses the real Mincho / Sans faces
+if(document.fonts && document.fonts.ready){
+document.fonts.ready.then(function(){ render(); });
+}
+})();
+</script>
+</body>
+</html>
